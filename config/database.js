@@ -16,7 +16,7 @@ function getSupabase() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) {
-    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set in .env');
+    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set (in .env, or in your hosting dashboard).');
   }
 
   client = createClient(url, key, {
@@ -25,7 +25,7 @@ function getSupabase() {
   return client;
 }
 
-const connectDB = async () => {
+const connectDB = async ({ exitOnError = true } = {}) => {
   try {
     const supabase = getSupabase();
     const { error } = await supabase.from('intents').select('id', { head: true, count: 'exact' });
@@ -36,9 +36,11 @@ const connectDB = async () => {
       throw new Error(error.message);
     }
     console.log(`✅  Supabase Connected: ${new URL(process.env.SUPABASE_URL).host}`);
+    return true;
   } catch (error) {
     console.error('❌  Supabase connection failed:', error.message);
-    process.exit(1);
+    if (exitOnError) process.exit(1);
+    return false;
   }
 };
 

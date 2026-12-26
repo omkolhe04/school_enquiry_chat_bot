@@ -31,6 +31,10 @@ const PLACEHOLDERS = {
   PRINCIPAL_MEETING: 'principalMeeting', ADMISSION_CONTACT: 'admissionContact',
 };
 
+// Literal references so hosting bundlers (for example Vercel) include these files
+try { require.resolve('./school.json'); } catch (_) { /* not created yet */ }
+require.resolve('./school.sample.json');
+
 function readJson(file) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }

@@ -32,6 +32,10 @@ const ChatLog  = require('./models/ChatLog');
 const auth     = require('./services/auth');
 const school   = require('./config/school');
 const rateLimit = require('express-rate-limit');
+const { ensureIntents } = require('./services/autoSeed');
+
+// On Vercel the app runs as a function: no app.listen, no process.exit
+const ON_VERCEL = !!process.env.VERCEL;
 
 // ─── Configuration ─────────────────────────────────────────────────────────────
 const PORT                  = process.env.PORT || 3000;
@@ -50,17 +54,24 @@ const io     = new Server(server, {
 });
 
 app.get("/admin/chat", (req, res) => {
-  res.sendFile(path.join(__dirname, "admin", "adminChat.html"));
+  res.sendFile(path.join(__dirname, "public", "admin", "adminChat.html"));
 });
 
 app.get("/admin", (req, res) => {
-  res.sendFile(path.join(__dirname, "admin", "admin-panel.html"));
+  res.sendFile(path.join(__dirname, "public", "admin", "admin-panel.html"));
 });
 
 // ─── Middleware ────────────────────────────────────────────────────────────────
 // Behind a host's proxy (Render, Railway, nginx…) this makes rate limits see the real visitor IP
 if (process.env.TRUST_PROXY) app.set('trust proxy', parseInt(process.env.TRUST_PROXY, 10) || 1);
 app.disable('x-powered-by');
+
+// Unsafe admin settings in production: on Vercel, explain on every page instead of crashing
+const problems = auth.configProblems();
+if (problems.length && process.env.NODE_ENV === 'production' && ON_VERCEL) {
+  app.use((req, res) => res.status(503).type('text/plain').send(
+    `The chatbot is not configured yet. Set these environment variables in your hosting dashboard and redeploy:\n\n${problems.map(p => '• ' + p).join('\n')}`));
+}
 app.use(cors({ origin: CORS_ORIGIN }));
 app.use(express.json({ limit: '100kb' }));
 
@@ -77,7 +88,6 @@ app.use(express.urlencoded({ extended: true }));
 
 // Serve static files
 app.use(express.static(path.join(__dirname, 'public')));
-app.use('/admin', express.static(path.join(__dirname, 'admin')));
 
 // ─── REST Routes ───────────────────────────────────────────────────────────────
 app.use('/api/chat',       chatRoutes);
@@ -446,37 +456,41 @@ async function persistChatLog(sessionId, userId, message, nlpResult, language) {
 }
 
 // ─── Start server ──────────────────────────────────────────────────────────────
-(async () => {
-  // Refuse to start in production with unsafe admin settings
-  const problems = auth.configProblems();
-  if (problems.length) {
-    const msg = problems.map(p => '   • ' + p).join('\n');
-    if (process.env.NODE_ENV === 'production') {
-      console.error(`\n❌  Not starting: fix these settings in your environment first:\n${msg}\n`);
-      process.exit(1);
-    }
+if (problems.length) {
+  const msg = problems.map(p => '   • ' + p).join('\n');
+  if (process.env.NODE_ENV === 'production') {
+    console.error(`\n❌  Not starting: fix these settings in your environment first:\n${msg}\n`);
+    if (!ON_VERCEL) process.exit(1);
+    // On Vercel the guard registered at the top shows the reason on every page
+  } else {
     console.warn(`\n⚠️   Admin settings are not safe for real use:\n${msg}\n`);
   }
-  if (school.get().isSample) {
-    console.warn('⚠️   config/school.json not found: running with SAMPLE school data. Run "npm run check".\n');
-  }
+}
+if (school.get().isSample) {
+  console.warn('⚠️   config/school.json not found: running with SAMPLE school data. Run "npm run check".\n');
+}
 
-  await connectDB();
+if (ON_VERCEL) {
+  // Check the database and load the intents on first start (does not block requests)
+  connectDB({ exitOnError: false }).then(ok => ok && ensureIntents()).catch(err => console.error(err.message));
+} else {
+  (async () => {
+    await connectDB();
+    await ensureIntents();
+    server.listen(PORT, () => {
+      console.log('\n╔══════════════════════════════════════════════════════╗');
+      console.log('║   🏫  School Enquiry Chatbot v3.0 — RUNNING           ║');
+      console.log('╠══════════════════════════════════════════════════════╣');
+      console.log(`║   🌐  Chat UI       → http://localhost:${PORT}             ║`);
+      console.log(`║   🛠️   Admin Panel   → http://localhost:${PORT}/admin       ║`);
+      console.log(`║   💬  Admin Chat    → http://localhost:${PORT}/admin/chat   ║`);
+      console.log(`║   🔌  API Base      → http://localhost:${PORT}/api         ║`);
+      console.log('╚══════════════════════════════════════════════════════╝\n');
+    });
+  })();
+}
 
-  server.listen(PORT, () => {
-    console.log('\n╔══════════════════════════════════════════════════════╗');
-    console.log('║   🏫  School Enquiry Chatbot v3.0 — RUNNING           ║');
-    console.log('╠══════════════════════════════════════════════════════╣');
-    console.log(`║   🌐  Chat UI       → http://localhost:${PORT}             ║`);
-    console.log(`║   🛠️   Admin Panel   → http://localhost:${PORT}/admin       ║`);
-    console.log(`║   💬  Admin Chat    → http://localhost:${PORT}/admin/chat   ║`);
-    console.log(`║   🔌  API Base      → http://localhost:${PORT}/api         ║`);
-    console.log('╠══════════════════════════════════════════════════════╣');
-    console.log('║   ✅  Feature 1: Voice Chat (Web Speech API)          ║');
-    console.log('║   ✅  Feature 2: Multilingual (EN / HI / MR)         ║');
-    console.log('║   ✅  Feature 3: Live Chat with Admin (Socket.io)     ║');
-    console.log('╚══════════════════════════════════════════════════════╝\n');
-  });
-})();
-
-module.exports = { app, server, io };
+// Vercel uses the HTTP server (with Socket.io attached) as the function handler
+module.exports = server;
+module.exports.app = app;
+module.exports.io  = io;

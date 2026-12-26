@@ -114,15 +114,18 @@ const analytics = async (req, res) => {
     const { getSupabase } = require('../config/database');
     const db    = getSupabase();
     const days  = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 90);
-    const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (days - 1));
-
-    // Days in the server's local time zone (set TZ=Asia/Kolkata on the host)
-    const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    // Days in the school's time zone (hosting servers usually run on UTC)
+    const tz = process.env.APP_TIMEZONE || 'Asia/Kolkata';
+    const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+    const dayKey = (d) => fmt.format(d);                       // "2026-12-26"
+    const today = new Date(`${dayKey(new Date())}T00:00:00Z`);
     const daily = [];
-    for (let i = 0; i < days; i++) {
-      const d = new Date(start); d.setDate(start.getDate() + i);
-      daily.push({ date: dayKey(d), questions: 0, fallbacks: 0 });
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date(today); d.setUTCDate(today.getUTCDate() - i);
+      daily.push({ date: d.toISOString().slice(0, 10), questions: 0, fallbacks: 0 });
     }
+    // Fetch from 14 hours before the first day so every time zone's first day is covered
+    const start = new Date(new Date(`${daily[0].date}T00:00:00Z`).getTime() - 14 * 3600e3);
     const byDate = new Map(daily.map(d => [d.date, d]));
 
     // Bot replies = one per question. Page through in blocks of 1,000 rows.

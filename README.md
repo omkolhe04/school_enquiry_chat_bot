@@ -50,8 +50,8 @@ school-enquiry-chatbot/
 │   ├── check-school.js     # npm run check
 │   └── smoke-test.js       # npm test
 │
-├── public/                 # Chat website (index.html, chat.js, style.css)
-├── admin/                  # Admin panel + admin live chat console
+├── public/                 # Chat website (index.html, chat.js, style.css, images/)
+├── public/admin/           # Admin panel + admin live chat console
 │
 ├── supabase/
 │   └── schema.sql          # Tables, functions, RLS — run once in Supabase
@@ -239,11 +239,33 @@ Public: `POST /api/livechat/session/:roomId/rate` — `{ rating: 1–5, feedback
 
 ---
 
+## 🚀 Deploying (Supabase + Vercel)
+
+1. **Supabase:** create a project (region: Mumbai), open **SQL Editor → New query**, paste `supabase/schema.sql` and **Run**. Copy the **Project URL** and a **secret key** (`sb_secret_…`; on older projects the legacy `service_role` key) from **Project Settings → API Keys**.
+2. **Vercel:** **Add New → Project**, import this GitHub repository. Leave the build settings as detected (Express, no build command).
+3. **Environment variables** (Vercel → Settings → Environment Variables):
+
+| Name | Value |
+|---|---|
+| `SUPABASE_URL` | Supabase Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase secret key |
+| `ADMIN_USERNAME` | e.g. `admin` |
+| `ADMIN_PASSWORD` | 10+ characters |
+| `ADMIN_SESSION_SECRET` | random string (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`) |
+| `TRUST_PROXY` | `1` |
+| `APP_TIMEZONE` | `Asia/Kolkata` |
+
+4. **Deploy.** On first start the app fills the empty `intents` table from `config/school.json` automatically (`AUTO_SEED`).
+
+Vercel runs the app as a function: the chatbot, admin panel and dashboard work normally. Live chat uses WebSockets, which Vercel closes when the function reaches its maximum duration, and two people can land on different instances, so live chat is best effort there. For a reliable live chat, host on a server that keeps one long-running Node process (for example Render, Railway or a VPS) with `npm start`.
+
+---
+
 ## 🛡️ Before Going Live
 
 - [ ] `npm run check` shows no ❌ (school details, answers, website content, security)
 - [ ] `NODE_ENV=production`: the server then refuses to start with a default or short `ADMIN_PASSWORD` or without `ADMIN_SESSION_SECRET`
-- [ ] `CORS_ORIGIN` set to the school's website address, `TRUST_PROXY=1` behind a hosting proxy, `TZ=Asia/Kolkata`
+- [ ] `CORS_ORIGIN` set to the school's website address, `TRUST_PROXY=1` behind a hosting proxy, `APP_TIMEZONE=Asia/Kolkata`
 - [ ] `SUPABASE_SERVICE_ROLE_KEY` kept secret (never in browser code or in git)
 - [ ] Served over HTTPS
 - [ ] Hosting supports WebSockets and runs one instance (live chat keeps online admins in memory)
