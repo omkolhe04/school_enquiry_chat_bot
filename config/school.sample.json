@@ -1,0 +1,52 @@
+{
+  "_readme": "SAMPLE school profile. Copy this file to config/school.json and replace every value with the real school's details. Run `npm run check` to see what is still missing or still sample data.",
+
+  "profile": {
+    "name": "Greenfield Public School",
+    "shortName": "Greenfield",
+    "tagline": "Learning for life",
+    "established": "1998",
+    "board": "CBSE, New Delhi",
+    "affiliationNo": "1130000",
+    "medium": "English",
+    "type": "co-educational day school",
+    "classes": "Playgroup to Class 12",
+    "address": "School Road, Pune, Maharashtra 411001",
+    "mapsUrl": "",
+    "phone": "+91-20-0000-0000",
+    "whatsapp": "",
+    "email": "admissions@greenfieldschool.edu.in",
+    "website": "https://www.greenfieldschool.edu.in",
+    "officeHours": "Monday – Saturday, 8:00 AM – 3:00 PM",
+    "principal": "The Principal",
+    "principalMeeting": "Monday – Friday, 11:00 AM – 1:00 PM",
+    "admissionContact": "Admissions desk, {{PHONE}}"
+  },
+
+  "chat": {
+    "languages": ["en", "hi", "mr"],
+    "liveChatHours": "Monday – Saturday, 9:00 AM – 2:00 PM"
+  },
+
+  "website": {
+    "highlights": [
+      { "icon": "🎓", "tag": "CBSE Results", "title": "100% pass rate in Class 10 & 12 board exams, with 40% scoring above 90%", "stat": "100%", "label": "Board pass rate" },
+      { "icon": "📜", "tag": "Affiliation", "title": "CBSE-affiliated, English-medium, co-educational school from Playgroup to Class 12", "stat": "CBSE", "label": "Playgroup – XII" },
+      { "icon": "🌳", "tag": "Campus", "title": "Green, CCTV-secured campus with smart classrooms, labs and a large playground", "stat": "5 Ac", "label": "Green campus" },
+      { "icon": "🎨", "tag": "All-round Growth", "title": "Sports, music, dance, art, robotics and 15+ clubs for every child", "stat": "15+", "label": "Clubs & activities" },
+      { "icon": "🚌", "tag": "Safe Transport", "title": "GPS-tracked buses with CCTV and a female attendant on every route", "stat": "30+", "label": "School buses" }
+    ],
+    "stats": [
+      { "icon": "calendar", "num": "1998", "label": "Established", "desc": "25+ years of excellence" },
+      { "icon": "teachers", "num": "120+", "label": "Teachers", "desc": "B.Ed qualified & trained" },
+      { "icon": "book", "num": "16", "label": "Grades", "desc": "Playgroup to Class 12" },
+      { "icon": "students", "num": "2,400", "label": "Students", "desc": "Max 30 per section" },
+      { "icon": "bus", "num": "30+", "label": "Bus Routes", "desc": "GPS-tracked, city-wide" },
+      { "icon": "star", "num": "20 : 1", "label": "Student–Teacher", "desc": "Personal attention" },
+      { "icon": "chart", "num": "15,000+", "label": "Library Books", "desc": "English, Hindi & Marathi" },
+      { "icon": "clock", "num": "Mon–Sat", "label": "Office Hours", "desc": "8:00 AM – 3:00 PM" }
+    ]
+  },
+
+  "answers": {}
+}

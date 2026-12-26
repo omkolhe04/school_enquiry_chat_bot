@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css"/>
   <style>
 /* ══════════════════════════════════════════════
-   index.html — Student Chatbot Interface
+   index.html — Parent & Student Chat Interface
    Light SaaS theme · Poppins
 ══════════════════════════════════════════════ */
 
@@ -730,6 +730,7 @@ body::before {
   #chat-messages { padding: .9rem .75rem; }
 }
   </style>
+<script src="/school-config.js"></script>
 </head>
 <body>
 
@@ -797,9 +798,8 @@ body::before {
 
     <!-- Stats bar -->
     <div id="stats-bar">
-      <span>🤖 0 sessions</span>
-      <span>✅ 0% accuracy</span>
-      <span>💬 0 messages</span>
+      <span data-school-phone>📞</span>
+      <span data-school-hours>🕐</span>
     </div>
 
     <!-- Messages -->
@@ -894,161 +894,19 @@ body::before {
 
     <div class="ci-carousel__track-wrap">
       <div class="ci-carousel__track" id="ci-track">
-
-        <!-- Slide 1: CBSE Results -->
-        <div class="ci-slide s1">
-          <div class="ci-slide__bg">🎓</div>
-          <div class="ci-slide__overlay"></div>
-          <div class="ci-slide__content">
-            <div>
-              <div class="ci-slide__tag"><span class="ci-slide__tag-dot"></span> CBSE Results</div>
-              <div class="ci-slide__title">100% pass rate in Class 10 &amp; 12 board exams, with 40% scoring above 90%</div>
-            </div>
-            <div class="ci-slide__stat">
-              <div class="ci-slide__stat-num">100%</div>
-              <div class="ci-slide__stat-label">Board pass rate</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Slide 2: Affiliation -->
-        <div class="ci-slide s2">
-          <div class="ci-slide__bg">📜</div>
-          <div class="ci-slide__overlay"></div>
-          <div class="ci-slide__content">
-            <div>
-              <div class="ci-slide__tag"><span class="ci-slide__tag-dot"></span> Affiliation</div>
-              <div class="ci-slide__title">CBSE-affiliated, English-medium, co-educational school from Playgroup to Class 12</div>
-            </div>
-            <div class="ci-slide__stat">
-              <div class="ci-slide__stat-num">CBSE</div>
-              <div class="ci-slide__stat-label">Playgroup – XII</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Slide 3: Campus -->
-        <div class="ci-slide s3">
-          <div class="ci-slide__bg">🌳</div>
-          <div class="ci-slide__overlay"></div>
-          <div class="ci-slide__content">
-            <div>
-              <div class="ci-slide__tag"><span class="ci-slide__tag-dot"></span> Campus</div>
-              <div class="ci-slide__title">Green, CCTV-secured campus with smart classrooms, labs and a large playground</div>
-            </div>
-            <div class="ci-slide__stat">
-              <div class="ci-slide__stat-num">5 Ac</div>
-              <div class="ci-slide__stat-label">Green campus</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Slide 4: All-round Growth -->
-        <div class="ci-slide s4">
-          <div class="ci-slide__bg">🎨</div>
-          <div class="ci-slide__overlay"></div>
-          <div class="ci-slide__content">
-            <div>
-              <div class="ci-slide__tag"><span class="ci-slide__tag-dot"></span> All-round Growth</div>
-              <div class="ci-slide__title">Sports, music, dance, art, robotics and 15+ clubs for every child</div>
-            </div>
-            <div class="ci-slide__stat">
-              <div class="ci-slide__stat-num">15+</div>
-              <div class="ci-slide__stat-label">Clubs &amp; activities</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Slide 5: Safe Transport -->
-        <div class="ci-slide s5">
-          <div class="ci-slide__bg">🚌</div>
-          <div class="ci-slide__overlay"></div>
-          <div class="ci-slide__content">
-            <div>
-              <div class="ci-slide__tag"><span class="ci-slide__tag-dot"></span> Safe Transport</div>
-              <div class="ci-slide__title">GPS-tracked buses with CCTV and a female attendant on every route</div>
-            </div>
-            <div class="ci-slide__stat">
-              <div class="ci-slide__stat-num">30+</div>
-              <div class="ci-slide__stat-label">School buses</div>
-            </div>
-          </div>
-        </div>
-
+        <!-- Slides are filled from config/school.json (website.highlights) -->
       </div><!-- ci-track -->
     </div><!-- ci-carousel__track-wrap -->
 
     <!-- Dots -->
-    <div class="ci-dots" id="ci-dots">
-      <button class="ci-dot active" data-i="0"></button>
-      <button class="ci-dot" data-i="1"></button>
-      <button class="ci-dot" data-i="2"></button>
-      <button class="ci-dot" data-i="3"></button>
-      <button class="ci-dot" data-i="4"></button>
-    </div>
+    <div class="ci-dots" id="ci-dots"></div>
   </div><!-- ci-carousel -->
 
   <!-- Stat tiles grid -->
   <div class="ci-tiles-wrap">
     <div class="ci-tiles-head">Key Statistics</div>
-    <div class="ci-tiles">
-
-      <div class="ci-tile">
-        <div class="ci-tile__icon"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
-        <div class="ci-tile__num">1998</div>
-        <div class="ci-tile__label">Established</div>
-        <div class="ci-tile__desc">25+ years of excellence</div>
-      </div>
-
-      <div class="ci-tile">
-        <div class="ci-tile__icon"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-        <div class="ci-tile__num">120+</div>
-        <div class="ci-tile__label">Teachers</div>
-        <div class="ci-tile__desc">B.Ed qualified &amp; trained</div>
-      </div>
-
-      <div class="ci-tile">
-        <div class="ci-tile__icon"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
-        <div class="ci-tile__num">16</div>
-        <div class="ci-tile__label">Grades</div>
-        <div class="ci-tile__desc">Playgroup to Class 12</div>
-      </div>
-
-      <div class="ci-tile">
-        <div class="ci-tile__icon"><svg viewBox="0 0 24 24"><path d="M3 7v13h18V7"/><path d="M1 10l11-7 11 7"/><rect x="9" y="13" width="6" height="7"/></svg></div>
-        <div class="ci-tile__num">2,400</div>
-        <div class="ci-tile__label">Students</div>
-        <div class="ci-tile__desc">Max 30 per section</div>
-      </div>
-
-      <div class="ci-tile">
-        <div class="ci-tile__icon"><svg viewBox="0 0 24 24"><rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
-        <div class="ci-tile__num">30+</div>
-        <div class="ci-tile__label">Bus Routes</div>
-        <div class="ci-tile__desc">GPS-tracked, city-wide</div>
-      </div>
-
-      <div class="ci-tile">
-        <div class="ci-tile__icon"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
-        <div class="ci-tile__num">20 : 1</div>
-        <div class="ci-tile__label">Student–Teacher</div>
-        <div class="ci-tile__desc">Personal attention</div>
-      </div>
-
-      <div class="ci-tile">
-        <div class="ci-tile__icon"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></div>
-        <div class="ci-tile__num">15,000+</div>
-        <div class="ci-tile__label">Library Books</div>
-        <div class="ci-tile__desc">English, Hindi &amp; Marathi</div>
-      </div>
-
-      <div class="ci-tile">
-        <div class="ci-tile__icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
-        <div class="ci-tile__num">Mon–Sat</div>
-        <div class="ci-tile__label">Office Hours</div>
-        <div class="ci-tile__desc">8:00 AM – 3:00 PM</div>
-      </div>
-
+    <div class="ci-tiles" id="ci-tiles">
+      <!-- Tiles are filled from config/school.json (website.stats) -->
     </div>
   </div>
 
@@ -1066,12 +924,58 @@ body::before {
 </section>
 
 <script>
+/* Render highlights and statistics from config/school.json (served as /school-config.js) */
+(function () {
+  const S = window.SCHOOL || {};
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ICONS = {
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    teachers: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    book: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+    students: '<path d="M3 7v13h18V7"/><path d="M1 10l11-7 11 7"/><rect x="9" y="13" width="6" height="7"/>',
+    bus: '<rect x="1" y="3" width="15" height="13" rx="2"/><path d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
+    star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+    chart: '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  };
+  const track = document.getElementById('ci-track');
+  const dots  = document.getElementById('ci-dots');
+  const hl = (S.highlights || []).slice(0, 8);
+  track.innerHTML = hl.map((h, i) => `
+        <div class="ci-slide s${(i % 5) + 1}">
+          <div class="ci-slide__bg">${esc(h.icon)}</div>
+          <div class="ci-slide__overlay"></div>
+          <div class="ci-slide__content">
+            <div>
+              <div class="ci-slide__tag"><span class="ci-slide__tag-dot"></span> ${esc(h.tag)}</div>
+              <div class="ci-slide__title">${esc(h.title)}</div>
+            </div>
+            ${h.stat ? `<div class="ci-slide__stat"><div class="ci-slide__stat-num">${esc(h.stat)}</div><div class="ci-slide__stat-label">${esc(h.label)}</div></div>` : ''}
+          </div>
+        </div>`).join('');
+  dots.innerHTML = hl.length > 1 ? hl.map((_, i) => `<button class="ci-dot${i ? '' : ' active'}" data-i="${i}" aria-label="Highlight ${i + 1}"></button>`).join('') : '';
+  if (!hl.length) document.getElementById('ci-carousel').style.display = 'none';
+
+  const tiles = (S.stats || []).slice(0, 8);
+  document.getElementById('ci-tiles').innerHTML = tiles.map(t => `
+      <div class="ci-tile">
+        <div class="ci-tile__icon"><svg viewBox="0 0 24 24">${ICONS[t.icon] || ICONS.star}</svg></div>
+        <div class="ci-tile__num">${esc(t.num)}</div>
+        <div class="ci-tile__label">${esc(t.label)}</div>
+        <div class="ci-tile__desc">${esc(t.desc)}</div>
+      </div>`).join('');
+  if (!tiles.length) document.querySelector('.ci-tiles-wrap').style.display = 'none';
+})();
+</script>
+
+<script>
 (function () {
   /* ── carousel ── */
   const track  = document.getElementById('ci-track');
   const dots   = document.querySelectorAll('.ci-dot');
   const slides = document.querySelectorAll('.ci-slide');
   let cur = 0, timer;
+  if (slides.length < 2) return;
 
   function goTo(n) {
     cur = (n + slides.length) % slides.length;
@@ -1154,12 +1058,25 @@ body::before {
 <script src="js/liveChat.js"></script>
 <script src="chat.js"></script>
 <script>
-/* Fill in the school name from .env (via /api/config) */
-fetch('/api/config').then(r => r.json()).then(({ school }) => {
-  if (!school?.name) return;
-  document.querySelectorAll('[data-school-name]').forEach(el => { el.textContent = school.name; });
-  document.title = school.name + ' — Enquiry Assistant';
-}).catch(() => {});
+/* Fill in school details from config/school.json (served as /school-config.js) */
+(function () {
+  const S = window.SCHOOL || {};
+  if (S.name) {
+    document.querySelectorAll('[data-school-name]').forEach(el => { el.textContent = S.name; });
+    document.title = S.name + ' — Enquiry Assistant';
+  }
+  const phone = document.querySelector('[data-school-phone]');
+  const hours = document.querySelector('[data-school-hours]');
+  if (phone) S.phone ? (phone.textContent = '📞 ' + S.phone) : phone.remove();
+  if (hours) S.officeHours ? (hours.textContent = '🕐 Office: ' + S.officeHours) : hours.remove();
+  /* Show only the languages the school has switched on */
+  const langs = S.languages && S.languages.length ? S.languages : ['en', 'hi', 'mr'];
+  const sel = document.getElementById('lang-selector');
+  if (sel) {
+    [...sel.options].forEach(o => { if (!langs.includes(o.value)) o.remove(); });
+    if (sel.options.length <= 1) sel.closest('.lang-wrap')?.style.setProperty('display', 'none');
+  }
+})();
 document.querySelectorAll('[data-year]').forEach(el => { el.textContent = new Date().getFullYear(); });
 </script>
 </body>

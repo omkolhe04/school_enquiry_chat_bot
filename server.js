@@ -29,6 +29,9 @@ const { translateToEnglish, translateFromEnglish, detectLanguage } = require('./
 const liveChatService          = require('./services/liveChatService');
 
 const ChatLog  = require('./models/ChatLog');
+const auth     = require('./services/auth');
+const school   = require('./config/school');
+const rateLimit = require('express-rate-limit');
 
 // ─── Configuration ─────────────────────────────────────────────────────────────
 const PORT                  = process.env.PORT || 3000;
@@ -38,8 +41,10 @@ const CONFIDENCE_THRESHOLD  = parseFloat(process.env.CONFIDENCE_THRESHOLD)  || 0
 // ─── App setup ─────────────────────────────────────────────────────────────────
 const app    = express();
 const server = http.createServer(app);
+// Allowed origins for the API and sockets: comma-separated in CORS_ORIGIN, or any origin if unset
+const CORS_ORIGIN = process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',').map(s => s.trim()) : '*';
 const io     = new Server(server, {
-  cors: { origin: '*', methods: ['GET', 'POST'] },
+  cors: { origin: CORS_ORIGIN, methods: ['GET', 'POST'] },
   pingTimeout:  60000,
   pingInterval: 25000,
 });
@@ -53,8 +58,21 @@ app.get("/admin", (req, res) => {
 });
 
 // ─── Middleware ────────────────────────────────────────────────────────────────
-app.use(cors());
-app.use(express.json({ limit: '2mb' }));
+// Behind a host's proxy (Render, Railway, nginx…) this makes rate limits see the real visitor IP
+if (process.env.TRUST_PROXY) app.set('trust proxy', parseInt(process.env.TRUST_PROXY, 10) || 1);
+app.disable('x-powered-by');
+app.use(cors({ origin: CORS_ORIGIN }));
+app.use(express.json({ limit: '100kb' }));
+
+// Rate limits: stop one visitor from flooding the bot or guessing the admin password
+const limit = (windowMinutes, max, message) => rateLimit({
+  windowMs: windowMinutes * 60 * 1000, max, standardHeaders: true, legacyHeaders: false,
+  message: { success: false, error: message },
+});
+app.use('/api/admin/login', limit(15, 10, 'Too many login attempts. Try again in 15 minutes.'));
+app.use('/api/chat',        limit(1, 30, 'Too many messages. Please wait a minute.'));
+app.use('/api/translate',   limit(1, 60, 'Too many requests. Please wait a minute.'));
+app.use('/api',             limit(1, 300, 'Too many requests. Please wait a minute.'));
 app.use(express.urlencoded({ extended: true }));
 
 // Serve static files
@@ -67,24 +85,21 @@ app.use('/api/admin',      adminRoutes);
 app.use('/api/livechat',   liveChatRoutes);
 app.use('/api/translate',  translationRoutes);
 
-// Public school details for the website (name, contact) — set in .env
+// Public school details for the website — from config/school.json
 app.get('/api/config', (req, res) => {
-  res.json({
-    success: true,
-    school: {
-      name:    process.env.SCHOOL_NAME    || 'Greenfield Public School',
-      phone:   process.env.SCHOOL_PHONE   || '',
-      email:   process.env.SCHOOL_EMAIL   || '',
-      website: process.env.SCHOOL_WEBSITE || '',
-      address: process.env.SCHOOL_ADDRESS || '',
-    },
-  });
+  res.json({ success: true, school: school.publicConfig() });
+});
+
+// Same details as a script, so the page can draw them before it first paints
+app.get('/school-config.js', (req, res) => {
+  res.type('application/javascript').set('Cache-Control', 'no-cache')
+    .send(`window.SCHOOL = ${JSON.stringify(school.publicConfig()).replace(/</g, '\\u003c')};`);
 });
 
 app.get('/api/health', (req, res) => {
   res.json({
     status:    'ok',
-    service:   'School Enquiry Chatbot API v2.0',
+    service:   'School Enquiry Chatbot API v3.0',
     features:  ['nlp', 'voice', 'multilingual', 'live-chat'],
     timestamp: new Date().toISOString(),
   });
@@ -104,8 +119,18 @@ io.on('connection', (socket) => {
   // FEATURE A: Standard Bot Chat (with multilingual support)
   // Event: chat_message { message, sessionId, userId?, language? }
   // ────────────────────────────────────────────────────────────────────────────
-  socket.on('chat_message', async ({ message, sessionId, userId = 'anonymous', language = 'en' }) => {
-    if (!message?.trim() || !sessionId) return;
+  // Simple per-connection flood guard: at most 20 questions a minute
+  const recent = [];
+  socket.on('chat_message', async ({ message, sessionId, userId = 'anonymous', language = 'en' } = {}) => {
+    if (typeof message !== 'string' || !message.trim() || !sessionId) return;
+    const now = Date.now();
+    while (recent.length && now - recent[0] > 60000) recent.shift();
+    if (recent.length >= 20) {
+      socket.emit('bot_response', { message: 'You are sending messages too quickly. Please wait a moment.', intent: 'rate_limited', confidence: 0, isFallback: true, timestamp: new Date().toISOString() });
+      return;
+    }
+    recent.push(now);
+    if (message.length > 500) message = message.slice(0, 500);
 
     try {
       const originalMessage = message.trim();
@@ -230,13 +255,9 @@ io.on('connection', (socket) => {
   // Event: admin_register { adminId, adminName, token }
   // ────────────────────────────────────────────────────────────────────────────
   socket.on('admin_register', ({ adminId, adminName, token }) => {
-    // Validate token
-    const expected = Buffer.from(
-      `${process.env.ADMIN_USERNAME || 'admin'}:${process.env.ADMIN_PASSWORD || 'admin123'}`
-    ).toString('base64');
-
-    if (token !== expected) {
-      socket.emit('admin_auth_error', { message: 'Invalid admin token' });
+    // Validate the signed admin session token
+    if (!auth.verifyToken(token)) {
+      socket.emit('admin_auth_error', { message: 'Session expired or invalid. Please log in again.' });
       return;
     }
 
@@ -426,11 +447,25 @@ async function persistChatLog(sessionId, userId, message, nlpResult, language) {
 
 // ─── Start server ──────────────────────────────────────────────────────────────
 (async () => {
+  // Refuse to start in production with unsafe admin settings
+  const problems = auth.configProblems();
+  if (problems.length) {
+    const msg = problems.map(p => '   • ' + p).join('\n');
+    if (process.env.NODE_ENV === 'production') {
+      console.error(`\n❌  Not starting: fix these settings in your environment first:\n${msg}\n`);
+      process.exit(1);
+    }
+    console.warn(`\n⚠️   Admin settings are not safe for real use:\n${msg}\n`);
+  }
+  if (school.get().isSample) {
+    console.warn('⚠️   config/school.json not found: running with SAMPLE school data. Run "npm run check".\n');
+  }
+
   await connectDB();
 
   server.listen(PORT, () => {
     console.log('\n╔══════════════════════════════════════════════════════╗');
-    console.log('║   🏫  School Enquiry Chatbot v2.0 — RUNNING           ║');
+    console.log('║   🏫  School Enquiry Chatbot v3.0 — RUNNING           ║');
     console.log('╠══════════════════════════════════════════════════════╣');
     console.log(`║   🌐  Chat UI       → http://localhost:${PORT}             ║`);
     console.log(`║   🛠️   Admin Panel   → http://localhost:${PORT}/admin       ║`);

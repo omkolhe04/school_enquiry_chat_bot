@@ -539,22 +539,6 @@ function showWelcomeMsg() {
 }
 
 /* ══════════════════════════════════════════════════════
-   STATS
-══════════════════════════════════════════════════════ */
-async function loadStats() {
-  try {
-    const res  = await fetch('/api/chat/stats').then(r => r.json());
-    if (!res.success) return;
-    const data = res.stats || {};
-    const el = document.getElementById('stats-bar');
-    if (el) el.innerHTML = `
-      <span>🤖 ${data.totalSessions||0} sessions</span>
-      <span>✅ ${data.accuracy||0}% accuracy</span>
-      <span>💬 ${data.totalMessages||0} messages</span>`;
-  } catch(_) {}
-}
-
-/* ══════════════════════════════════════════════════════
    UTILITIES
 ══════════════════════════════════════════════════════ */
 function setSendDisabled(v) { if (sendBtn) sendBtn.disabled = v; }
@@ -567,5 +551,3 @@ function formatTime(d) { return d.toLocaleTimeString([],{hour:'2-digit',minute:'
 
 /* ── Init ────────────────────────────────────────────── */
 showWelcomeMsg();
-loadStats();
-setInterval(loadStats, 30_000);

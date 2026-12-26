@@ -1,0 +1,40 @@
+{
+  "_readme": "Sample answers from earlier versions. Used to recognise answers that were never edited, so they can be upgraded and flagged as sample data.",
+  "answers": {
+    "about_school": [
+      [
+        "🏫 **About {{SCHOOL_NAME}}:**\n\n• **Type:** Co-educational, English-medium day school\n• **Board:** CBSE (Central Board of Secondary Education)\n• **Classes:** Playgroup to Class 12\n• **Established:** 1998\n• **Students:** ~2,400 | **Teachers:** 120+\n• **Class size:** Maximum 30 students per section\n\nOur focus is on concept-based learning, values and all-round development through sports, arts and clubs.\n🔗 {{WEBSITE}}"
+      ]
+    ],
+    "school_board": [
+      [
+        "📜 **Board & Affiliation:**\n\n{{SCHOOL_NAME}} is affiliated to **CBSE, New Delhi** from Class 1 to Class 12.\n\n• Classes 1–8 follow the **NCERT** curriculum, aligned with **NEP 2020**\n• Classes 9–12 follow the CBSE scheme of studies\n• Pre-primary follows our play-based early-years programme\n\nThe affiliation certificate is available on {{WEBSITE}} under *Mandatory Disclosure*."
+      ]
+    ],
+    "medium_of_instruction": [
+      [
+        "🗣️ **Medium of Instruction:** English\n\n**Second language:** Hindi or Marathi (from Class 1)\n**Third language:** Sanskrit, Marathi or Hindi (Classes 5–8)\n\nWe encourage students to speak English on campus while respecting every child's mother tongue."
+      ]
+    ],
+    "co_ed": [
+      [
+        "👫 Yes, {{SCHOOL_NAME}} is a **co-educational** school. Boys and girls study together in all classes from Playgroup to Class 12."
+      ]
+    ],
+    "principal_info": [
+      [
+        "👩‍🏫 **Meeting the Principal:**\n\nThe Principal meets parents **by appointment**, Monday–Friday, 11:00 AM – 1:00 PM.\n\n📞 Book through the school office: **{{PHONE}}**\n📧 Or email **{{EMAIL}}** with the subject *\"Appointment with Principal\"*."
+      ]
+    ],
+    "contact": [
+      [
+        "📞 **Contact {{SCHOOL_NAME}}:**\n\n📱 **Phone:** {{PHONE}}\n📧 **Email:** {{EMAIL}}\n🌐 **Website:** {{WEBSITE}}\n📍 **Address:** {{ADDRESS}}\n\n🕐 Office hours: Monday – Saturday, 8:00 AM – 3:00 PM"
+      ]
+    ],
+    "location": [
+      [
+        "📍 **{{SCHOOL_NAME}}**\n\n{{ADDRESS}}\n\n🗺️ Search *\"{{SCHOOL_NAME}}\"* on Google Maps for directions.\n📞 Need help finding us? Call **{{PHONE}}**"
+      ]
+    ]
+  }
+}

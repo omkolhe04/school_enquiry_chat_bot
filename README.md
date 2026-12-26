@@ -13,7 +13,9 @@ An AI chatbot that answers parents' and students' questions about a school — a
 | 🌐 Multilingual | English, Hindi & Marathi |
 | 🎙️ Voice input | Web Speech API |
 | 💬 Live chat | Hands the conversation to a human admin when the bot isn't confident |
-| 🛠️ Admin panel | Add, edit, enable/disable intents; view sessions and stats |
+| 🛠️ Admin panel | Edit answers, view sessions, real usage charts, and a checklist of what is still sample data |
+| 🏫 One settings file | Every school-specific detail lives in `config/school.json` |
+| 🔒 Security | Signed, expiring admin logins, rate limits, safe-start checks in production |
 | 📦 Database | Supabase (Postgres) — intents, chat logs, live chats |
 
 ---
@@ -29,6 +31,8 @@ school-enquiry-chatbot/
 │   └── schoolIntents.js    # ⭐ The school knowledge base — edit answers here
 │
 ├── config/
+│   ├── school.sample.json  # Sample school profile — copy to school.json
+│   ├── school.js           # Loads the school profile, fills {{PLACEHOLDERS}}
 │   └── database.js         # Supabase client
 ├── models/                 # Supabase data-access modules
 │   ├── Intent.js           # intents table
@@ -39,7 +43,12 @@ school-enquiry-chatbot/
 ├── services/
 │   ├── nlpService.js       # Intent classifier
 │   ├── liveChatService.js  # Live chat queue & sessions
+│   ├── auth.js             # Admin login tokens
+│   ├── readiness.js        # "What is still sample data?" check
 │   └── translationService.js
+├── scripts/
+│   ├── check-school.js     # npm run check
+│   └── smoke-test.js       # npm test
 │
 ├── public/                 # Chat website (index.html, chat.js, style.css)
 ├── admin/                  # Admin panel + admin live chat console
@@ -79,14 +88,21 @@ Fill in:
 |---|---|
 | `SUPABASE_URL` | Supabase → Project Settings → API → **Project URL** |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase → Project Settings → API → **service_role** key |
-| `SCHOOL_NAME`, `SCHOOL_PHONE`, `SCHOOL_EMAIL`, `SCHOOL_WEBSITE`, `SCHOOL_ADDRESS` | Your school's details — shown on the website and in bot replies |
-| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Admin panel login — **change the defaults** |
+| `ADMIN_USERNAME`, `ADMIN_PASSWORD` | Admin panel login (password: 10+ characters) |
+| `ADMIN_SESSION_SECRET` | A random string: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 
 > The service_role key bypasses Row Level Security, so keep it server-side only (`.env` is git-ignored). RLS is enabled on every table with no policies, so the public anon key can't read or write anything.
 
+### 3b. Add the school's details
+```bash
+cp config/school.sample.json config/school.json
+```
+Edit `config/school.json` (see [Delivering to a school](#-delivering-to-a-school)). Until this file exists the chatbot runs on sample data and says so in the admin panel.
+
 ### 4. Load the school intents
 ```bash
-npm run seed
+npm run seed            # adds missing intents, keeps answers edited in the admin panel
+npm run seed -- --reset # deletes everything and loads it again
 ```
 
 ### 5. Run
@@ -103,17 +119,48 @@ npm run dev      # development, auto-reload
 
 ---
 
-## ✏️ Customising for Your School
+## 🏫 Delivering to a School
 
-The answers in `data/schoolIntents.js` use **sample values** for a typical CBSE day school in India (fees, timings, age criteria, bus routes…). Before going live:
+Everything specific to one school is in **`config/school.json`**. Nothing school-specific needs to be changed in the code.
 
-1. Set your school's details in `.env` — these fill `{{SCHOOL_NAME}}`, `{{PHONE}}`, `{{EMAIL}}`, `{{WEBSITE}}` and `{{ADDRESS}}` in every answer.
-2. Edit the answers either:
-   - in `data/schoolIntents.js`, then run `npm run seed` again (this **replaces** all intents in the database), or
-   - in the **Admin Panel → Intents**, which edits the database directly.
-3. Update the highlight slides and stat tiles in `public/index.html` (search for `ci-slide` and `ci-tile`).
+### 1. Collect the details
+Send the school the details checklist (basic information, admissions, fees, timings, facilities, website highlights, admin contact).
 
-Intents saved in the database override built-in intents with the same name, so the bot keeps working even before you seed.
+### 2. Fill `config/school.json`
+
+| Section | What goes in it |
+|---|---|
+| `profile` | Name, board, medium, type, classes, address, Maps link, phone, WhatsApp, email, website, office hours, principal |
+| `chat` | `languages` to switch on (`en`, `hi`, `mr`) and live chat hours |
+| `website` | `highlights` (carousel slides) and `stats` (number tiles) on the chat page. Tile icons: `calendar`, `teachers`, `book`, `students`, `bus`, `star`, `chart`, `clock` |
+| `answers` | The school's own answer for any intent, by intent name. It replaces the sample answer |
+
+Example `answers` entry:
+```json
+"answers": {
+  "school_timings": "⏰ **School Timings:**\n\n• **Nursery – UKG:** 9:00 AM – 12:00 PM\n• **Class 1 – 10:** 8:00 AM – 2:00 PM\n\nOffice: {{OFFICE_HOURS}}"
+}
+```
+Answers can use these placeholders, filled from `profile`: `{{SCHOOL_NAME}}`, `{{PHONE}}`, `{{WHATSAPP}}`, `{{EMAIL}}`, `{{WEBSITE}}`, `{{ADDRESS}}`, `{{MAPS_URL}}`, `{{BOARD}}`, `{{MEDIUM}}`, `{{SCHOOL_TYPE}}`, `{{CLASSES}}`, `{{ESTABLISHED}}`, `{{AFFILIATION_NO}}`, `{{OFFICE_HOURS}}`, `{{PRINCIPAL}}`, `{{PRINCIPAL_MEETING}}`, `{{ADMISSION_CONTACT}}`. A line whose placeholder is empty (for example no WhatsApp number) is hidden automatically.
+
+Answers can also be edited later by the school staff in **Admin Panel → Intent Manager**. That edits the database directly, and `npm run seed` never overwrites those edits.
+
+### 3. Check what is still missing
+```bash
+npm run check
+```
+It lists missing school details, answers that still contain sample fees, timings or dates, sample website content and unsafe admin settings. The same list appears as a yellow banner on the admin dashboard until everything is done.
+
+### 4. Load the answers and test
+```bash
+npm run seed
+npm test
+npm start
+```
+
+### 5. Hand over
+- Give the school the admin panel address (`/admin`), the live chat console (`/admin/chat`) and the admin login, shared privately.
+- Show the staff how to edit an answer and how to take a live chat.
 
 ### Intent format
 ```js
@@ -130,7 +177,7 @@ Intents saved in the database override built-in intents with the same name, so t
 ### Tuning
 ```env
 CONFIDENCE_THRESHOLD=0.35   # minimum score to answer; raise for stricter matching
-LIVE_CHAT_THRESHOLD=0.25    # below this, the user is offered live chat with an admin
+LIVE_CHAT_THRESHOLD=0.25    # below this, the parent is offered live chat with the school staff
 ```
 
 ---
@@ -156,12 +203,13 @@ LIVE_CHAT_THRESHOLD=0.25    # below this, the user is offered live chat with an 
 |---|---|---|
 | `POST` | `/api/chat` | `{ message, sessionId }` → bot reply with intent & confidence |
 | `GET` | `/api/chat/history/:sessionId` | Messages for a session |
-| `GET` | `/api/chat/sessions` | Paginated sessions |
-| `GET` | `/api/chat/stats` | Totals and accuracy |
-| `GET` | `/api/config` | Public school details from `.env` |
+| `GET` | `/api/chat/sessions` | Paginated sessions (admin) |
+| `GET` | `/api/chat/stats` | Totals and answered rate (admin) |
+| `GET` | `/api/config` | Public school details from `config/school.json` |
+| `GET` | `/school-config.js` | The same details as a script for the chat page |
 | `GET` | `/api/health` | Health check |
 
-### Admin (header `Authorization: Bearer <base64(user:pass)>`)
+### Admin (header `Authorization: Bearer <token>` from `/api/admin/login`; tokens expire after `ADMIN_SESSION_HOURS`)
 | Method | Endpoint | Description |
 |---|---|---|
 | `POST` | `/api/admin/login` | `{ username, password }` → `{ token }` |
@@ -170,6 +218,8 @@ LIVE_CHAT_THRESHOLD=0.25    # below this, the user is offered live chat with an 
 | `PUT` | `/api/admin/intents/:id` | Update intent |
 | `DELETE` | `/api/admin/intents/:id` | Delete intent |
 | `POST` | `/api/admin/intents/:id/toggle` | Enable / disable |
+| `GET` | `/api/admin/analytics?days=7` | Questions per day and per category |
+| `GET` | `/api/admin/readiness` | What is still sample data or unsafe |
 
 ### Live chat (admin)
 `GET /api/livechat/queue` · `/active` · `/stats` · `/history` · `/session/:roomId` · `POST /api/livechat/session/:roomId/close`
@@ -189,11 +239,14 @@ Public: `POST /api/livechat/session/:roomId/rate` — `{ rating: 1–5, feedback
 
 ## 🛡️ Before Going Live
 
-- [ ] Replace the sample fees, timings and other figures with your school's real details
-- [ ] Set a strong `ADMIN_PASSWORD`
-- [ ] Keep `SUPABASE_SERVICE_ROLE_KEY` secret (never ship it to the browser)
-- [ ] Serve over HTTPS (e.g. behind nginx or Caddy) and set `NODE_ENV=production`
-- [ ] Add rate limiting (e.g. `express-rate-limit`)
+- [ ] `npm run check` shows no ❌ (school details, answers, website content, security)
+- [ ] `NODE_ENV=production`: the server then refuses to start with a default or short `ADMIN_PASSWORD` or without `ADMIN_SESSION_SECRET`
+- [ ] `CORS_ORIGIN` set to the school's website address, `TRUST_PROXY=1` behind a hosting proxy, `TZ=Asia/Kolkata`
+- [ ] `SUPABASE_SERVICE_ROLE_KEY` kept secret (never in browser code or in git)
+- [ ] Served over HTTPS
+- [ ] Hosting supports WebSockets and runs one instance (live chat keeps online admins in memory)
+
+Built in: signed admin tokens that expire, rate limits on chat (30/min), login (10 per 15 min) and the whole API, a 20-messages-a-minute limit per chat connection, and admin-only session and statistics endpoints.
 
 ---
 

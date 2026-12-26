@@ -6,30 +6,16 @@
 const Intent = require('../models/Intent');
 const { invalidateCache } = require('../services/nlpService');
 
-// ─── Simple token-based auth middleware ───────────────────────────────────────
-const adminAuth = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token      = authHeader && authHeader.split(' ')[1];
+const auth = require('../services/auth');
 
-  const validUser = process.env.ADMIN_USERNAME || 'admin';
-  const validPass = process.env.ADMIN_PASSWORD || 'admin123';
-  const expected  = Buffer.from(`${validUser}:${validPass}`).toString('base64');
-
-  if (!token || token !== expected) {
-    return res.status(401).json({ success: false, error: 'Unauthorised. Provide a valid admin token.' });
-  }
-  next();
-};
+// ─── Admin auth middleware (signed, expiring token) ───────────────────────────
+const adminAuth = auth.adminAuth;
 
 // ─── POST /api/admin/login ────────────────────────────────────────────────────
 const login = (req, res) => {
-  const { username, password } = req.body;
-  const validUser = process.env.ADMIN_USERNAME || 'admin';
-  const validPass = process.env.ADMIN_PASSWORD || 'admin123';
-
-  if (username === validUser && password === validPass) {
-    const token = Buffer.from(`${username}:${password}`).toString('base64');
-    return res.json({ success: true, token, message: 'Login successful' });
+  const { username, password } = req.body || {};
+  if (auth.checkCredentials(username, password)) {
+    return res.json({ success: true, token: auth.issueToken(username), expiresInHours: auth.TOKEN_HOURS, message: 'Login successful' });
   }
   return res.status(401).json({ success: false, error: 'Invalid credentials.' });
 };
@@ -113,4 +99,57 @@ const toggleIntent = async (req, res) => {
   }
 };
 
-module.exports = { adminAuth, login, getAllIntents, getIntentById, createIntent, updateIntent, deleteIntent, toggleIntent };
+// ─── GET /api/admin/readiness ─────────────────────────────────────────────────
+// What still has to be filled in before the chatbot is handed over to the school
+const readiness = async (req, res) => {
+  let dbIntents = null;
+  try { dbIntents = await Intent.list(); } catch (_) { /* database not reachable: check files only */ }
+  return res.json({ success: true, ...require('../services/readiness').check(dbIntents) });
+};
+
+// ─── GET /api/admin/analytics ─────────────────────────────────────────────────
+// Messages per day (last N days) and questions answered per category
+const analytics = async (req, res) => {
+  try {
+    const { getSupabase } = require('../config/database');
+    const db    = getSupabase();
+    const days  = Math.min(Math.max(parseInt(req.query.days, 10) || 7, 1), 90);
+    const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (days - 1));
+
+    // Days in the server's local time zone (set TZ=Asia/Kolkata on the host)
+    const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const daily = [];
+    for (let i = 0; i < days; i++) {
+      const d = new Date(start); d.setDate(start.getDate() + i);
+      daily.push({ date: dayKey(d), questions: 0, fallbacks: 0 });
+    }
+    const byDate = new Map(daily.map(d => [d.date, d]));
+
+    // Bot replies = one per question. Page through in blocks of 1,000 rows.
+    for (let from = 0; from < 100000; from += 1000) {
+      const { data, error } = await db.from('chat_messages').select('timestamp,intent')
+        .eq('role', 'bot').gte('timestamp', start.toISOString())
+        .order('id', { ascending: true }).range(from, from + 999);
+      if (error) throw error;
+      for (const m of data) {
+        const day = byDate.get(dayKey(new Date(m.timestamp)));
+        if (!day) continue;
+        day.questions++;
+        if (m.intent === 'fallback') day.fallbacks++;
+      }
+      if (data.length < 1000) break;
+    }
+
+    const { data: intents, error } = await db.from('intents').select('category,hit_count');
+    if (error) throw error;
+    const cat = {};
+    intents.forEach(i => { cat[i.category] = (cat[i.category] || 0) + (i.hit_count || 0); });
+    const categories = Object.entries(cat).map(([category, hits]) => ({ category, hits })).sort((a, b) => b.hits - a.hits);
+
+    return res.json({ success: true, days, daily, categories });
+  } catch (err) {
+    return res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+module.exports = { readiness, analytics, adminAuth, login, getAllIntents, getIntentById, createIntent, updateIntent, deleteIntent, toggleIntent };

@@ -11,7 +11,9 @@ const Intent  = require('../models/Intent');
 const tokenizer = new natural.WordTokenizer();
 const stemmer   = natural.PorterStemmer;
 
-const BUILT_IN_INTENTS = require('../data/schoolIntents');
+const school    = require('../config/school');
+// Sample answers, replaced by any answers given in config/school.json
+const BUILT_IN_INTENTS = school.applyAnswerOverrides(require('../data/schoolIntents'));
 
 // ══════════════════════════════════════════════════════════════
 //  NLP ENGINE  — v5 Ultimate Edition
@@ -172,12 +174,7 @@ function extractEntities(text) {
 }
 
 function personalise(tpl) {
-  return tpl
-    .replace(/{{SCHOOL_NAME}}/g, process.env.SCHOOL_NAME    || 'Greenfield Public School')
-    .replace(/{{PHONE}}/g,       process.env.SCHOOL_PHONE   || '+91-20-0000-0000')
-    .replace(/{{EMAIL}}/g,       process.env.SCHOOL_EMAIL   || 'admissions@greenfieldschool.edu.in')
-    .replace(/{{WEBSITE}}/g,     process.env.SCHOOL_WEBSITE || 'https://www.greenfieldschool.edu.in')
-    .replace(/{{ADDRESS}}/g,     process.env.SCHOOL_ADDRESS || 'School Road, Pune, Maharashtra 411001');
+  return school.fill(tpl);
 }
 
 function buildFallback(userMessage, allScores, entities = []) {

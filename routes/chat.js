@@ -11,15 +11,16 @@ const {
   getSessions,
   getStats,
 } = require('../controllers/chatController');
+const { adminAuth } = require('../services/auth');
 
 // POST   /api/chat               — send a message, get NLP response
 router.post('/', sendMessage);
 
-// GET    /api/chat/stats          — global accuracy & count stats
-router.get('/stats', getStats);
+// GET    /api/chat/stats          — global accuracy & count stats (admin only)
+router.get('/stats', adminAuth, getStats);
 
-// GET    /api/chat/sessions        — list all sessions (paginated)
-router.get('/sessions', getSessions);
+// GET    /api/chat/sessions        — list all sessions (paginated, admin only)
+router.get('/sessions', adminAuth, getSessions);
 
 // GET    /api/chat/history/:sid   — conversation history for a session
 router.get('/history/:sessionId', getHistory);

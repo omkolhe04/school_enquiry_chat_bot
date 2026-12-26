@@ -284,7 +284,7 @@ body::before {
           </svg>
         </div>
         <h2>Admin Dashboard</h2>
-        <p>Government Institute of Technology · Chatbot Manager</p>
+        <p>School Enquiry Chatbot · Admin Manager</p>
       </div>
       <div class="auth-body">
         <div id="auth-error"></div>
@@ -320,7 +320,7 @@ body::before {
       </div>
       <div class="sb-brand-text">
         <h2>School Chatbot</h2>
-        <span>Admin Panel v2.0</span>
+        <span>Admin Panel</span>
       </div>
     </div>
     <nav class="sb-nav">
@@ -335,7 +335,7 @@ body::before {
       </div>
       <div style="height:1px;background:var(--border);margin:.5rem .8rem"></div>
       <div class="nav-item" onclick="window.open('/','_blank')">
-        <span class="nav-ico">🤖</span> Student Chatbot
+        <span class="nav-ico">🤖</span> Chat Page
       </div>
       <div class="nav-item" onclick="window.open('/admin/adminChat.html','_blank')">
         <span class="nav-ico">🎧</span> Live Chat Admin
@@ -359,10 +359,13 @@ body::before {
           <div class="crumb">Performance overview · Real-time analytics</div>
         </div>
         <div class="ph-right">
-          <button class="btn btn-ghost btn-sm" onclick="loadDashboard()">↻ Refresh</button>
+          <button class="btn btn-ghost btn-sm" onclick="loadDashboard();initCharts();loadReadiness()">↻ Refresh</button>
         </div>
       </div>
       <div class="content-body">
+
+        <!-- Handover checklist: what is still sample data -->
+        <div id="readiness" style="display:none;margin-bottom:1.25rem;padding:1rem 1.25rem;border-radius:12px;border:1px solid #FCD34D;background:#FFFBEB;color:#78350F;font-size:.85rem;line-height:1.55"></div>
 
         <!-- Stats grid -->
         <div class="stats-grid">
@@ -390,9 +393,9 @@ body::before {
           <div class="stat-card">
             <div class="stat-bg-icon">🎯</div>
             <div class="stat-icon-badge">🎯</div>
-            <div class="stat-label">Accuracy</div>
+            <div class="stat-label">Answered</div>
             <div class="stat-value" id="d-accuracy">—</div>
-            <div class="stat-footer">Resolution rate</div>
+            <div class="stat-footer">Questions the bot answered</div>
           </div>
         </div>
 
@@ -401,18 +404,17 @@ body::before {
           <div class="chart-card">
             <div class="chart-head">
               <div>
-                <h3>Message Volume</h3>
-                <div class="sub">Last 7 days</div>
+                <h3>Questions per Day</h3>
+                <div class="sub">Last 7 days · answered and unanswered</div>
               </div>
-              <span class="badge badge-purple" style="font-size:.62rem">Live</span>
             </div>
             <div class="chart-area"><canvas id="chart-line"></canvas></div>
           </div>
           <div class="chart-card">
             <div class="chart-head">
               <div>
-                <h3>Query Breakdown</h3>
-                <div class="sub">By category</div>
+                <h3>Questions by Topic</h3>
+                <div class="sub">Answers given per category, all time</div>
               </div>
             </div>
             <div class="chart-area"><canvas id="chart-doughnut"></canvas></div>
@@ -548,7 +550,7 @@ body::before {
       <div class="fg">
         <label>Responses * <span style="font-weight:400;text-transform:none">(separate with <code>---</code> on its own line)</span></label>
         <textarea id="m-resp" rows="6" placeholder="📋 Admission Process:&#10;1. Fill application form at website/apply&#10;2. Upload required documents&#10;3. Pay application fee&#10;&#10;Contact: phone · email"></textarea>
-        <div class="hint">Use <code>---</code> alone on a line to add multiple response variants.</div>
+        <div class="hint">Use <code>---</code> alone on a line to add multiple response variants. You can write <code>{{SCHOOL_NAME}}</code>, <code>{{PHONE}}</code>, <code>{{EMAIL}}</code>, <code>{{WEBSITE}}</code>, <code>{{ADDRESS}}</code> or <code>{{OFFICE_HOURS}}</code>: they are filled in from the school settings.</div>
       </div>
     </div>
     <div class="modal-foot">
@@ -577,13 +579,14 @@ async function doLogin(){
       TOKEN=d.token;
       document.getElementById('auth-screen').style.display='none';
       document.getElementById('admin-layout').classList.add('visible');
-      loadDashboard();loadIntents();loadSessions();initCharts();
+      loadDashboard();loadIntents();loadSessions();initCharts();loadReadiness();
     }else{showErr(d.error||'Invalid credentials.');}
   }catch{showErr('Connection error — is server running?');}
 }
 function showErr(m){const e=document.getElementById('auth-error');e.style.display='block';e.textContent=m;}
 document.getElementById('ap').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
 document.getElementById('au').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('ap').focus();});
+function sessionExpired(){doLogout();showErr('Your session has expired. Please log in again.');}
 function doLogout(){TOKEN='';document.getElementById('admin-layout').classList.remove('visible');document.getElementById('auth-screen').style.display='flex';}
 
 function showTab(n){
@@ -595,7 +598,7 @@ function showTab(n){
 
 async function loadDashboard(){
   try{
-    const sr=await fetch('/api/chat/stats'),sd=await sr.json();
+    const sr=await fetch('/api/chat/stats',{headers:aH()});if(sr.status===401)return sessionExpired();const sd=await sr.json();
     if(sd.success||sd.stats){const s=sd.stats||sd;
       ['sessions','messages','resolved'].forEach(k=>document.getElementById('d-'+k).textContent=s['total'+k.charAt(0).toUpperCase()+k.slice(1)]||0);
       document.getElementById('d-accuracy').textContent=(sd.stats?.accuracy||0)+'%';
@@ -678,7 +681,7 @@ async function saveIntent(){
       body:JSON.stringify({intentName:name,displayName:display,category,trainingPhrases:phrases,responses})
     });
     const d=await res.json();
-    if(d.success){toast(id?'✅ Intent updated':'✅ Intent created');closeModal();loadIntents();if(!id)loadDashboard();}
+    if(d.success){toast(id?'✅ Intent updated':'✅ Intent created');closeModal();loadIntents();loadReadiness();if(!id)loadDashboard();}
     else toast(d.error||'Save failed','error');
   }catch{toast('Network error','error');}
 }
@@ -690,12 +693,12 @@ async function deleteI(id,name){
   }catch{toast('Delete failed','error');}
 }
 async function toggleI(id){
-  try{await fetch(`/api/admin/intents/${id}/toggle`,{method:'POST',headers:aH()});loadIntents();}
+  try{await fetch(`/api/admin/intents/${id}/toggle`,{method:'POST',headers:aH()});loadIntents();loadReadiness();}
   catch{toast('Toggle failed','error');}
 }
 async function loadSessions(){
   try{
-    const res=await fetch('/api/chat/sessions'),d=await res.json();
+    const res=await fetch('/api/chat/sessions',{headers:aH()});if(res.status===401)return sessionExpired();const d=await res.json();
     if(d.success){
       document.getElementById('sessions-body').innerHTML=d.sessions.length
         ?d.sessions.map(s=>`<tr>
@@ -717,33 +720,58 @@ function toast(msg,type='success'){
   clearTimeout(t._t);t._t=setTimeout(()=>t.className='',3200);
 }
 
-/* ── Chart.js Analytics ── */
-function initCharts(){
-  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  const msgs=[38,54,47,80,65,29,42];
+/* ── Chart.js Analytics (real data from /api/admin/analytics) ── */
+let lineChart=null,doughnutChart=null;
+async function initCharts(){
+  let d;
+  try{
+    const r=await fetch('/api/admin/analytics?days=7',{headers:aH()});
+    if(r.status===401)return sessionExpired();
+    d=await r.json();if(!d.success)throw new Error(d.error);
+  }catch(e){console.error(e);toast('Could not load charts','error');return;}
+  const tick={color:'#9CA3AF',font:{family:'Poppins',size:11}},grid={color:'rgba(0,0,0,.04)'};
+  const labels=d.daily.map(x=>new Date(x.date+'T00:00:00').toLocaleDateString([],{weekday:'short',day:'numeric'}));
   const lCtx=document.getElementById('chart-line')?.getContext('2d');
   if(lCtx){
-    new Chart(lCtx,{type:'line',data:{
-      labels:days,
-      datasets:[{label:'Messages',data:msgs,
-        borderColor:'#4F46E5',backgroundColor:'rgba(79,70,229,.08)',
-        borderWidth:2.5,pointBackgroundColor:'#4F46E5',pointRadius:4,
-        tension:.4,fill:true}]
-    },options:{responsive:true,maintainAspectRatio:false,
-      plugins:{legend:{display:false}},
-      scales:{x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{color:'#9CA3AF',font:{family:'Poppins',size:11}}},
-              y:{grid:{color:'rgba(0,0,0,.04)'},ticks:{color:'#9CA3AF',font:{family:'Poppins',size:11}}}}}});
+    lineChart?.destroy();
+    lineChart=new Chart(lCtx,{type:'line',data:{labels,datasets:[
+      {label:'Answered',data:d.daily.map(x=>x.questions-x.fallbacks),borderColor:'#4F46E5',backgroundColor:'rgba(79,70,229,.08)',borderWidth:2.5,pointBackgroundColor:'#4F46E5',pointRadius:4,tension:.35,fill:true},
+      {label:'Not understood',data:d.daily.map(x=>x.fallbacks),borderColor:'#DC2626',backgroundColor:'rgba(220,38,38,.06)',borderWidth:2,pointBackgroundColor:'#DC2626',pointRadius:3,tension:.35,fill:false}]},
+      options:{responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{position:'bottom',labels:{font:{family:'Poppins',size:11},color:'#6B7280',boxWidth:12}}},
+        scales:{x:{grid,ticks:tick},y:{grid,ticks:{...tick,precision:0},beginAtZero:true}}}});
   }
   const dCtx=document.getElementById('chart-doughnut')?.getContext('2d');
   if(dCtx){
-    new Chart(dCtx,{type:'doughnut',data:{
-      labels:['Admissions','Fees','Campus','Academics','Other'],
-      datasets:[{data:[32,24,18,15,11],
-        backgroundColor:['#4F46E5','#059669','#D97706','#2563EB','#8B5CF6'],
-        borderWidth:2,borderColor:'#fff',hoverOffset:6}]
+    const cats=d.categories.filter(c=>c.hits>0);
+    const NAMES={admissions:'Admissions',fees:'Fees',academics:'Academics',campus:'School life',events:'Events',contact:'Contact',general:'General'};
+    const COLORS=['#4F46E5','#059669','#D97706','#2563EB','#8B5CF6','#DB2777','#6B7280'];
+    doughnutChart?.destroy();
+    doughnutChart=new Chart(dCtx,{type:'doughnut',data:{
+      labels:cats.length?cats.map(c=>NAMES[c.category]||c.category):['No questions yet'],
+      datasets:[{data:cats.length?cats.map(c=>c.hits):[1],backgroundColor:cats.length?COLORS:['#E5E7EB'],borderWidth:2,borderColor:'#fff',hoverOffset:6}]
     },options:{responsive:true,maintainAspectRatio:false,
       plugins:{legend:{position:'bottom',labels:{font:{family:'Poppins',size:11},color:'#6B7280',padding:12,boxWidth:12}}}}});
   }
+}
+
+/* ── Handover checklist banner ── */
+async function loadReadiness(){
+  const box=document.getElementById('readiness');
+  try{
+    const r=await fetch('/api/admin/readiness',{headers:aH()});if(!r.ok)return;
+    const d=await r.json();
+    if(d.ready){box.style.display='none';return;}
+    const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
+    const parts=[];
+    if(d.profile.length)parts.push(`<strong>School details</strong><ul style="margin:.25rem 0 .6rem 1.1rem">${li(d.profile)}</ul>`);
+    if(d.website.length)parts.push(`<strong>Website</strong><ul style="margin:.25rem 0 .6rem 1.1rem">${li(d.website)}</ul>`);
+    if(d.answers.length)parts.push(`<strong>${d.answers.length} of ${d.totalAnswersToReview} answers still contain sample information</strong> (fees, timings, dates…). Edit them in <a href="#" onclick="showTab('intents');return false" style="color:inherit;font-weight:700">Intent Manager</a>:<div style="margin:.35rem 0 .6rem;display:flex;flex-wrap:wrap;gap:.3rem">${d.answers.map(a=>`<span style="background:#FEF3C7;border-radius:6px;padding:.1rem .45rem;font-size:.74rem">${esc(a.displayName)}</span>`).join('')}</div>`);
+    if(d.security.length)parts.push(`<strong>Security</strong><ul style="margin:.25rem 0 0 1.1rem">${li(d.security)}</ul>`);
+    box.innerHTML=`<div style="font-weight:700;font-size:.95rem;margin-bottom:.4rem">⚠️ Not ready for parents yet</div>${parts.join('')}`;
+    box.style.display='block';
+  }catch(e){console.error(e);}
 }
 </script>
 </body>

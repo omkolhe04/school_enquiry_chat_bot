@@ -14,6 +14,8 @@ const {
   updateIntent,
   deleteIntent,
   toggleIntent,
+  readiness,
+  analytics,
 } = require('../controllers/adminController');
 
 // POST  /api/admin/login                 — obtain auth token
@@ -39,5 +41,11 @@ router.delete('/intents/:id', deleteIntent);
 
 // POST  /api/admin/intents/:id/toggle    — activate / deactivate
 router.post('/intents/:id/toggle', toggleIntent);
+
+// GET   /api/admin/readiness             — what is still missing before handing over to the school
+router.get('/readiness', readiness);
+
+// GET   /api/admin/analytics?days=7      — questions per day and per category (dashboard charts)
+router.get('/analytics', analytics);
 
 module.exports = router;
