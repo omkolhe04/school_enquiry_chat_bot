@@ -44,7 +44,7 @@ function isSampleAnswer(intentName, responses) {
 function check(dbIntents = null) {
   const s = school.get();
   const p = s.profile, sp = s.sample.profile || {};
-  const issues = { profile: [], optional: [], website: [], answers: [], security: [] };
+  const issues = { profile: [], optional: [], website: [], answers: [], awaiting: [], security: [] };
 
   if (s.isSample) issues.profile.push('config/school.json does not exist yet: the chatbot is running on SAMPLE school data.');
   for (const [k, label] of Object.entries(REQUIRED)) {
@@ -66,6 +66,13 @@ function check(dbIntents = null) {
     if (db && !isSampleAnswer(intent.intentName, db.responses)) continue; // edited in the admin panel
     if (db && db.isActive === false) continue;                          // switched off on purpose
     issues.answers.push({ intentName: intent.intentName, displayName: intent.displayName, category: intent.category });
+  }
+
+  // Answered, but only with "please contact the office": not blocking, still worth collecting
+  const byName = new Map(SAMPLE_INTENTS.map(i => [i.intentName, i]));
+  for (const name of s.awaitingDetails) {
+    const i = byName.get(name);
+    if (i) issues.awaiting.push({ intentName: name, displayName: i.displayName, category: i.category });
   }
 
   issues.security = auth.configProblems();

@@ -132,8 +132,10 @@ Send the school the details checklist (basic information, admissions, fees, timi
 |---|---|
 | `profile` | Name, board, medium, type, classes, address, Maps link, phone, WhatsApp, email, website, office hours, principal |
 | `chat` | `languages` to switch on (`en`, `hi`, `mr`) and live chat hours |
-| `website` | `highlights` (carousel slides) and `stats` (number tiles) on the chat page. Tile icons: `calendar`, `teachers`, `book`, `students`, `bus`, `star`, `chart`, `clock` |
+| `website` | `highlights` (carousel slides, each with an optional `image` URL) and `stats` (number tiles) on the chat page. Tile icons: `calendar`, `teachers`, `book`, `students`, `bus`, `star`, `chart`, `clock` |
 | `answers` | The school's own answer for any intent, by intent name. It replaces the sample answer |
+| `awaitingDetails` | Intents whose answer only points parents to the office for now. Listed by `npm run check` and on the dashboard, without blocking launch |
+| `brand` | `logo`, `logoMark` (square header icon), `favicon` and colours `primary`, `primaryDark`, `primaryLight`, `accent`. Put image files in `public/images/` |
 
 Example `answers` entry:
 ```json

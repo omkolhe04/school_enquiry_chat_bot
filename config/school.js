@@ -25,7 +25,7 @@ const ENV_OVERRIDES = {
 // Placeholder → profile field. Used in answers as {{PLACEHOLDER}}.
 const PLACEHOLDERS = {
   SCHOOL_NAME: 'name', SHORT_NAME: 'shortName', TAGLINE: 'tagline', ESTABLISHED: 'established',
-  BOARD: 'board', AFFILIATION_NO: 'affiliationNo', MEDIUM: 'medium', SCHOOL_TYPE: 'type',
+  BOARD: 'board', AFFILIATION_NO: 'affiliationNo', UDISE_NO: 'udise', MEDIUM: 'medium', SCHOOL_TYPE: 'type',
   CLASSES: 'classes', ADDRESS: 'address', MAPS_URL: 'mapsUrl', PHONE: 'phone', WHATSAPP: 'whatsapp',
   EMAIL: 'email', WEBSITE: 'website', OFFICE_HOURS: 'officeHours', PRINCIPAL: 'principal',
   PRINCIPAL_MEETING: 'principalMeeting', ADMISSION_CONTACT: 'admissionContact',
@@ -57,6 +57,9 @@ function load() {
     chat:    { languages: ['en', 'hi', 'mr'], liveChatHours: '', ...(data.chat || {}) },
     website: { highlights: [], stats: [], ...(data.website || {}) },
     answers: data.answers || {},
+    // Intents whose answer only sends parents to the office until the school sends details
+    awaitingDetails: data.awaitingDetails || [],
+    brand: { logo: '', primary: '', primaryDark: '', primaryLight: '', accent: '', ...(data.brand || {}) },
     sample,
   };
 }
@@ -109,6 +112,7 @@ function publicConfig() {
     address: p.address, mapsUrl: p.mapsUrl, officeHours: p.officeHours,
     languages: school.chat.languages, liveChatHours: school.chat.liveChatHours,
     highlights: school.website.highlights, stats: school.website.stats,
+    brand: school.brand,
     isSample: school.isSample,
   };
 }

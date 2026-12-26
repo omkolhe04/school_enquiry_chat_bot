@@ -37,6 +37,12 @@ const readiness = require('../services/readiness');
   } else {
     console.log('✅  Answers');
   }
+  if (r.awaiting.length) {
+    console.log(`\nℹ️   ${r.awaiting.length} answers only send parents to the office until the school sends these details:`);
+    const byCat = {};
+    r.awaiting.forEach(a => (byCat[a.category] ||= []).push(a.displayName));
+    Object.entries(byCat).forEach(([c, names]) => console.log(`     ${c.padEnd(11)} ${names.join(', ')}`));
+  }
   if (r.optional.length) {
     console.log('\nℹ️   Optional details not filled in:');
     r.optional.forEach(i => console.log(`     • ${i}`));

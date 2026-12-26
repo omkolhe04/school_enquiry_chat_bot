@@ -761,7 +761,14 @@ async function loadReadiness(){
   try{
     const r=await fetch('/api/admin/readiness',{headers:aH()});if(!r.ok)return;
     const d=await r.json();
-    if(d.ready){box.style.display='none';return;}
+    const esc0=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+    const awaiting=(d.awaiting||[]).length?`<div style="margin-top:.5rem"><strong>${d.awaiting.length} answers only send parents to the office</strong> until the school sends these details. Edit them in Intent Manager when you have the information:<div style="margin:.35rem 0 0;display:flex;flex-wrap:wrap;gap:.3rem">${d.awaiting.map(a=>`<span style="background:#E0E7FF;border-radius:6px;padding:.1rem .45rem;font-size:.74rem">${esc0(a.displayName)}</span>`).join('')}</div></div>`:'';
+    if(d.ready){
+      if(!awaiting){box.style.display='none';return;}
+      box.style.borderColor='#C7D2FE';box.style.background='#EEF2FF';box.style.color='#1E3A8A';
+      box.innerHTML=`<div style="font-weight:700;font-size:.95rem;margin-bottom:.2rem">✅ Ready for parents</div>${awaiting}`;
+      box.style.display='block';return;
+    }
     const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
     const li=a=>a.map(x=>`<li>${esc(x)}</li>`).join('');
     const parts=[];
@@ -769,7 +776,7 @@ async function loadReadiness(){
     if(d.website.length)parts.push(`<strong>Website</strong><ul style="margin:.25rem 0 .6rem 1.1rem">${li(d.website)}</ul>`);
     if(d.answers.length)parts.push(`<strong>${d.answers.length} of ${d.totalAnswersToReview} answers still contain sample information</strong> (fees, timings, dates…). Edit them in <a href="#" onclick="showTab('intents');return false" style="color:inherit;font-weight:700">Intent Manager</a>:<div style="margin:.35rem 0 .6rem;display:flex;flex-wrap:wrap;gap:.3rem">${d.answers.map(a=>`<span style="background:#FEF3C7;border-radius:6px;padding:.1rem .45rem;font-size:.74rem">${esc(a.displayName)}</span>`).join('')}</div>`);
     if(d.security.length)parts.push(`<strong>Security</strong><ul style="margin:.25rem 0 0 1.1rem">${li(d.security)}</ul>`);
-    box.innerHTML=`<div style="font-weight:700;font-size:.95rem;margin-bottom:.4rem">⚠️ Not ready for parents yet</div>${parts.join('')}`;
+    box.innerHTML=`<div style="font-weight:700;font-size:.95rem;margin-bottom:.4rem">⚠️ Not ready for parents yet</div>${parts.join('')}${awaiting}`;
     box.style.display='block';
   }catch(e){console.error(e);}
 }
