@@ -34,6 +34,9 @@ const school   = require('./config/school');
 const rateLimit = require('express-rate-limit');
 const { ensureIntents } = require('./services/autoSeed');
 
+// A failed database call must never take the whole server down
+process.on('unhandledRejection', (err) => console.error('[Unhandled]', err && err.message ? err.message : err));
+
 // On Vercel the app runs as a function: no app.listen, no process.exit
 const ON_VERCEL = !!process.env.VERCEL;
 
@@ -280,9 +283,9 @@ io.on('connection', (socket) => {
     socket.emit('admin_registered', { message: `Welcome, ${adminName}! You are now online.` });
 
     // Send current queue to new admin
-    liveChatService.getQueue().then(queue => {
-      socket.emit('chat_queue_update', { queue });
-    });
+    liveChatService.getQueue()
+      .then(queue => socket.emit('chat_queue_update', { queue }))
+      .catch(err => console.error('[LiveChat] getQueue error:', err.message));
 
     console.log(`[LiveChat] Admin online: ${adminName} (${socket.id})`);
   });
@@ -434,8 +437,10 @@ io.on('connection', (socket) => {
         } catch (_) {}
       }
       // Update queue for remaining admins
-      const queue = await liveChatService.getQueue();
-      io.to('admin_room').emit('chat_queue_update', { queue });
+      try {
+        const queue = await liveChatService.getQueue();
+        io.to('admin_room').emit('chat_queue_update', { queue });
+      } catch (err) { console.error('[LiveChat] getQueue error:', err.message); }
     }
 
     // If a student disconnects from live chat, notify admin

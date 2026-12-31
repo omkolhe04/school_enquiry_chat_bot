@@ -199,6 +199,17 @@ alter table chat_messages      enable row level security;
 alter table live_chats         enable row level security;
 alter table live_chat_messages enable row level security;
 
+-- Table access for the server (service_role / secret key) only.
+-- New Supabase projects (since May 2026) no longer grant this automatically,
+-- which shows up as "permission denied for table ...". anon and authenticated
+-- get nothing, so the public key still can't read or write any data.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table
+  intents, chat_logs, chat_messages, live_chats, live_chat_messages to service_role;
+grant usage, select on all sequences in schema public to service_role;
+revoke all on table
+  intents, chat_logs, chat_messages, live_chats, live_chat_messages from anon, authenticated;
+
 revoke execute on function increment_intent_hit(uuid)                     from public, anon, authenticated;
 revoke execute on function log_chat_exchange(text,text,text,text,text,double precision,text[],boolean) from public, anon, authenticated;
 revoke execute on function chat_stats()                                   from public, anon, authenticated;
